@@ -5,9 +5,9 @@
   "industry": "Household & Personal Products",
   "summary": "Marico Limited, together with its subsidiaries, manufactures and sells branded consumer products in India, Bangladesh, Vietnam, and internationally. It offers coconut oils, refined edible oils, hair oils, anti-lice treatments, fabric care, functional and other processed food, hair creams and gels, hair serums, shampoos, conditioners, shower gels, hair relaxers and straighteners, deodorants, female personal care, baby care, skin care, male grooming and hair styling, packaged food, health care, and hygiene products. The company markets its products under the Parachute, Parachute Advansed, Saffola, Hair & Care, Parachute Advansed, Nihar Naturals, Mediker, Pure Sense, Coco Soul, Revive, Set Wet, Livon, Just Herbs, True Elements, Kaya, Beardo, and Plix, HairCode, Fianc\u00e9e, Purit\u00e9 de Pr\u00f4vence, \u00d4liv, Lashe', Caivil, Hercules, Black Chic, Code 10, Ingwe, X-Men, Studio X, Thuan Phat and Isoplus br",
   "currency": "INR",
-  "price": 919.5,
+  "price": 915.7,
   "shares_cr": 129.8041265,
-  "market_cap": 119354.884096,
+  "market_cap": 118861.6339456,
   "total_debt": 557.0,
   "cash": 2440.0,
   "years": [
@@ -56,8 +56,8 @@
   "tax_rate": 0.20377689942907334,
   "beta": 0.154,
   "week52_low": 707.25,
-  "week52_high": 925.0,
+  "week52_high": 939.1,
   "source": "snapshot",
-  "as_of": "2026-11-23",
+  "as_of": "2026-11-30",
   "warnings": []
 }
