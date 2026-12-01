@@ -75,7 +75,10 @@ def build_memo(target: CompanyData, peers: List[CompanyData], mult_stats, implie
     A(f"- Market cap {_cr(target.market_cap)}, net debt {_cr(target.net_debt)}, "
       f"EV {_cr(target.enterprise_value)} ({ev_ebitda:.1f}x LTM EBITDA)")
     if target.summary:
-        A(f"- Company description (source summary): {target.summary}")
+        _s = " ".join(target.summary.split())
+        if not _s.endswith(".") and _s.rfind(". ") > 80:
+            _s = _s[: _s.rfind(". ") + 1]
+        A(f"- Company description (source summary): {_s}")
     A("")
     A("## 3. Valuation summary")
     A("| Method | Low (Rs/sh) | High (Rs/sh) | Midpoint |")

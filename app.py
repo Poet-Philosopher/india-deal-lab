@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -9,6 +10,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from deal_lab import __version__
+from deal_lab import ui
 from deal_lab.comps import comps_table, flag_outliers, implied_valuation, summary_stats
 from deal_lab.data import SAMPLE_PRESET, get_company
 from deal_lab.dcf import (N_YEARS, DCFInputs, compute_wacc, default_inputs, run_dcf,
@@ -20,58 +22,10 @@ from deal_lab.memo import build_memo
 from deal_lab.models import CompanyData
 from deal_lab.universe import DEFAULT_PRESET, PRESETS
 
+_ICON = Path(__file__).parent / "assets" / "favicon.png"
 st.set_page_config(page_title="India Deal Lab | Valuation and LBO analysis", layout="wide",
-                   initial_sidebar_state="expanded")
-
-PALETTE = {"navy": "#1f3a5f", "steel": "#5b7a99", "grey": "#8a94a0", "line": "#d5dae1",
-           "pos": "#2a9d8f", "neg": "#c0504d", "warn": "#e9a23b", "teal_text": "#1f7a6f"}
-
-st.markdown("""
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
-.stApp, .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp p, .stApp label,
-[data-testid="stMetric"], [data-testid="stSidebar"] { font-family: "Inter", "Segoe UI", Arial, sans-serif; }
-html, body, [class*="st-"] { font-feature-settings: "tnum" 1, "lnum" 1; }
-.block-container { padding-top: 2.2rem; max-width: 1280px; }
-h1 { font-weight: 600; letter-spacing: -0.01em; font-size: 1.9rem; }
-h2, h3 { font-weight: 600; letter-spacing: -0.005em; color: #1f3a5f; }
-[data-testid="stMetric"] { background: #f6f7f9; border: 1px solid #dde2ea; border-radius: 6px;
-                           padding: 0.8rem 1rem; }
-[data-testid="stMetricLabel"] p { font-size: 0.8rem; color: #4a5563; }
-[data-testid="stMetricValue"] { font-size: 1.45rem; font-weight: 600; color: #1f3a5f; }
-.stTabs [data-baseweb="tab-list"] { gap: 0.25rem; border-bottom: 1px solid #dde2ea; overflow-x: auto; }
-.stTabs [data-baseweb="tab"] { padding: 0.55rem 1rem; font-weight: 500; }
-.stTabs [aria-selected="true"] { color: #1f3a5f; }
-.chip { display: inline-block; padding: 0.2rem 0.7rem; border-radius: 999px; font-size: 0.8rem;
-        font-weight: 500; border: 1px solid #dde2ea; background: #f3f5f8; color: #1b2430; }
-.chip.live { background: #e3f4f1; border-color: #9fd6cd; color: #145a51; }
-.chip.snap { background: #e8eef6; border-color: #b9c7da; color: #1f3a5f; }
-.chip.sample { background: #fdf1db; border-color: #f0cf8f; color: #6b4a07; }
-.subtitle { color: #4a5563; font-size: 0.95rem; margin-top: -0.4rem; }
-button:focus-visible, [role="tab"]:focus-visible, input:focus-visible, [role="radio"]:focus-visible {
-    outline: 2px solid #1f3a5f !important; outline-offset: 2px; }
-footer, #MainMenu { visibility: hidden; }
-@media (max-width: 640px) {
-  .block-container { padding: 1rem 0.75rem; }
-  h1 { font-size: 1.5rem; }
-}
-</style>
-""", unsafe_allow_html=True)
-
-
-def style_fig(fig, height=None):
-    fig.update_layout(template="simple_white", font={"family": "Inter, Segoe UI, Arial, sans-serif",
-                      "size": 13, "color": "#1b2430"}, margin={"l": 10, "r": 10, "t": 50, "b": 10},
-                      **({"height": height} if height else {}))
-    return fig
-
-
-def status_chip(source: str, as_of: str | None) -> str:
-    if source == "sample":
-        return '<span class="chip sample">Sample data (synthetic)</span>'
-    if source == "snapshot":
-        return f'<span class="chip snap">Snapshot &middot; {as_of or "undated"}</span>'
-    return '<span class="chip live">Live &middot; Yahoo Finance</span>'
+                   page_icon=str(_ICON) if _ICON.exists() else None)
+st.markdown(ui.CSS, unsafe_allow_html=True)
 
 MODES = {
     "Auto (live, then bundled snapshot)": "auto",
@@ -82,7 +36,22 @@ MODES = {
 
 
 def fmt_cr(x) -> str:
-    return "n/a" if x is None or x != x else f"Rs {x:,.0f} cr"
+    if x is None or x != x:
+        return "n/a"
+    return f"-Rs {abs(x):,.0f} cr" if x < 0 else f"Rs {x:,.0f} cr"
+
+
+def html(s: str) -> None:
+    st.markdown(s, unsafe_allow_html=True)
+
+
+def pct_slider(label, lo, hi, value, step, fmt="%.1f%%", **kw) -> float:
+    """Slider that shows percentages (4.5%) while the model keeps fractions (0.045)."""
+    return st.slider(label, lo * 100, hi * 100, round(value * 100, 4), step * 100, format=fmt, **kw) / 100
+
+
+def pct_input(label, value, step, fmt="%.2f", **kw) -> float:
+    return st.number_input(label, value=round(value * 100, 4), step=step * 100, format=fmt, **kw) / 100
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
@@ -107,8 +76,7 @@ def _reset_overrides():
         del st.session_state[k]
 
 
-st.sidebar.title("India Deal Lab")
-st.sidebar.caption(f"Version {__version__}. Valuation, LBO and investment memo.")
+st.sidebar.markdown(ui.brand(__version__), unsafe_allow_html=True)
 st.session_state.setdefault("data_mode", list(MODES)[0])
 mode_label = st.sidebar.radio("Data source", list(MODES), key="data_mode")
 mode = MODES[mode_label]
@@ -139,18 +107,11 @@ hurdle_pct = st.sidebar.slider("Sponsor hurdle IRR", 10, 35, 20, 1, format="%d%%
                                help="Minimum annual return a buyout sponsor needs to approve the deal.")
 hurdle = hurdle_pct / 100
 
-head_l, head_r = st.columns([3, 1])
-head_l.title("India Deal Lab")
-chip_slot = head_r.empty()
-st.markdown('<p class="subtitle">Trading comparables, DCF, leveraged buyout, football field and investment '
-            'committee memo for NSE-listed companies. For educational use only; not investment advice.</p>',
-            unsafe_allow_html=True)
-
 try:
     with st.spinner("Loading company data..."):
         target = load(cfg["ticker"], mode)
 except Exception as exc:
-    with st.container(border=True):
+    with st.container(border=True, key="card_error"):
         st.markdown("#### We could not load data for this company")
         st.write("Live market data was unavailable and no saved snapshot exists for it. "
                  "You can explore the app with synthetic sample data, or pick another company in the sidebar.")
@@ -161,8 +122,7 @@ except Exception as exc:
                        "Refresh data snapshots workflow on GitHub.")
     st.stop()
 
-chip_slot.markdown(f'<div style="text-align:right;padding-top:1.6rem">{status_chip(target.source, target.as_of)}</div>',
-                   unsafe_allow_html=True)
+html(ui.masthead(target.name, target.ticker, getattr(target, "sector", "") or "", target.source, target.as_of))
 if target.source == "sample":
     st.warning("Synthetic sample data. The companies and figures are illustrative and not real.")
 
@@ -195,6 +155,7 @@ with st.sidebar.expander("Advanced assumptions"):
 t = replace(target, price=price, shares_cr=shares, market_cap=price * shares,
             total_debt=debt, cash=cash,
             revenue=[*target.revenue[:-1], rev0], ebitda=[*target.ebitda[:-1], ebitda0])
+SRC = ui.source_note(t.source, t.as_of)
 
 # ---- comps (computed once, reused by every tab) ------------------------------
 comp_df = comps_table(peer_objs) if peer_objs else pd.DataFrame()
@@ -206,7 +167,7 @@ vt = tabs[1].tabs(["Comps", "DCF"])
 stats = None
 implied: dict = {}
 with vt[0]:
-    st.subheader("Trading comparables")
+    html(ui.section("Trading comparables", "Peer multiples applied to the company's LTM figures."))
     if failed:
         st.caption("Peers skipped (incomplete or unavailable data): " + ", ".join(failed))
     if comp_df.empty or len(comp_df) < 2:
@@ -229,74 +190,76 @@ with vt[0]:
         subject["Outlier"] = "Subject"
         show = pd.concat([subject, show], ignore_index=True)
         subj_ticker = t.ticker
-
-        def _pin(row):
-            return (["background-color:#e8eef6;font-weight:600"] * len(row)
-                    if row["Ticker"] == subj_ticker else [""] * len(row))
-
-        st.dataframe(show.style.apply(_pin, axis=1).format({
-            "Mkt cap (Rs cr)": "{:,.0f}", "EV (Rs cr)": "{:,.0f}", "EBITDA margin %": "{:.1f}",
-            "EV/EBITDA": "{:.1f}x", "EV/Sales": "{:.2f}x", "P/E": "{:.1f}x"}, na_rep="n/a"),
-            hide_index=True, width="stretch")
+        html(ui.table(
+            show, {"Mkt cap (Rs cr)": "{:,.0f}", "EV (Rs cr)": "{:,.0f}", "EBITDA margin %": "{:.1f}%",
+                   "EV/EBITDA": "{:.1f}x", "EV/Sales": "{:.2f}x", "P/E": "{:.1f}x"},
+            row_cls=lambda lab, r: ("subject" if r["Ticker"] == subj_ticker
+                                    else "muted" if (r["Ticker"] in exclude) else "")))
+        html(SRC)
 
         stats = summary_stats(comp_df, exclude)
-        left_c, right_c = st.columns([3, 2])
+        left_c, right_c = st.columns([3, 2], gap="large")
         with left_c:
-            st.markdown("**Summary statistics**")
-            st.dataframe(stats.style.format("{:.1f}", na_rep="n/a"), width="stretch")
+            html(ui.section("Summary statistics", "Selected peers only.", small=True))
+            html(ui.table(stats, {**{c: "{:.1f}" for c in stats.columns}, "Count": "{:.0f}"}, index=True))
         with right_c:
-            colors = [PALETTE["navy"] if p in chosen else PALETTE["line"] for p in comp_df["Ticker"]]
-            bf = go.Figure(go.Bar(x=comp_df["Ticker"], y=comp_df["EV/EBITDA"], marker_color=colors,
-                                  text=[f"{v:.1f}x" for v in comp_df["EV/EBITDA"]], textposition="outside"))
-            bf.add_hline(y=t.enterprise_value / t.ltm_ebitda, line_dash="dash", line_color=PALETTE["pos"],
-                         annotation_text=f"{t.ticker} {t.enterprise_value / t.ltm_ebitda:.1f}x")
-            bf.update_layout(title="EV/EBITDA by peer (grey = excluded)", showlegend=False,
-                             yaxis_title="EV/EBITDA (x)")
-            st.plotly_chart(style_fig(bf, 320), width="stretch", key="comps_bar")
+            html(ui.section("EV/EBITDA by peer", "Light bars are excluded peers.", small=True))
+            colors = [ui.SLATE if p in chosen else ui.SLATE_LIGHT for p in comp_df["Ticker"]]
+            subj_mult = t.enterprise_value / t.ltm_ebitda
+            bf = go.Figure(go.Bar(x=comp_df["Ticker"], y=comp_df["EV/EBITDA"], marker_color=colors, width=0.55,
+                                  text=[f"{v:.1f}x" for v in comp_df["EV/EBITDA"]], textposition="outside",
+                                  textfont={"size": 12, "color": ui.INK2}, cliponaxis=False,
+                                  hovertemplate="%{x}: %{y:.1f}x<extra></extra>"))
+            bf.add_hline(y=subj_mult, line_dash="dash", line_color=ui.ACCENT, line_width=1.5,
+                         annotation_text=f"{t.ticker.split('.')[0]}<br>{subj_mult:.1f}x", annotation_position="right",
+                         annotation_font={"color": ui.ACCENT, "size": 12})
+            bf.update_layout(showlegend=False)
+            ui.style_fig(bf, 300, margin={"l": 8, "r": 84, "t": 28, "b": 8})
+            bf.update_yaxes(showticklabels=False, rangemode="tozero")
+            st.plotly_chart(bf, width="stretch", key="comps_bar", config=ui.CHART_CONFIG)
         implied = implied_valuation(t, stats)
         if implied:
-            rows = [{"Multiple": k, "Q1": v["Q1"], "Median": v["Median"], "Q3": v["Q3"]}
-                    for k, v in implied.items()]
-            st.markdown("**Implied value per share (Rs)**")
-            st.dataframe(pd.DataFrame(rows).style.format({"Q1": "{:,.0f}", "Median": "{:,.0f}",
-                                                          "Q3": "{:,.0f}"}, na_rep="n/a"), hide_index=True)
+            rows = [{"Multiple": k, "Q1": v["Q1"], "Median": v["Median"], "Q3": v["Q3"]} for k, v in implied.items()]
+            html(ui.section("Implied value per share", "Rs per share at the peer quartiles.", small=True))
+            html(ui.table(pd.DataFrame(rows), {"Q1": "{:,.0f}", "Median": "{:,.0f}", "Q3": "{:,.0f}"}))
 
 # ========================================================================= dcf
 with vt[1]:
-    st.subheader("Discounted cash flow")
+    html(ui.section("Discounted cash flow", "Five-year free cash flow to the firm, valued two ways."))
     base = default_inputs(t)
-    left, right = st.columns(2)
-    with left:
-        st.markdown("**Operating case**")
-        g1 = st.slider("Revenue growth, year 1", 0.0, 0.25, float(round(base.growth[0], 3)), 0.005,
-                       format="%.3f")
-        g5 = st.slider("Revenue growth, year 5", 0.0, 0.20, float(round(base.growth[-1], 3)), 0.005,
-                       format="%.3f")
+    left, right = st.columns(2, gap="large")
+    with left, st.container(border=True, key="card_dcf_ops"):
+        html(ui.group("Operating case", "Year 1 and year 5 inputs are interpolated across the forecast."))
+        o1, o2 = st.columns(2)
         m_now = min(max(t.ltm_ebitda / t.ltm_revenue, 0.02), 0.45)
-        m1 = st.slider("EBITDA margin, year 1", 0.02, 0.45, float(round(m_now, 3)), 0.005, format="%.3f")
-        m5 = st.slider("EBITDA margin, year 5", 0.02, 0.45, float(round(m_now, 3)), 0.005, format="%.3f")
-        da_pct = st.slider("D&A % of revenue", 0.0, 0.12,
-                           float(round(min(base.da_pct, 0.12), 3)), 0.0025, format="%.4f")
-        capex_pct = st.slider("Capex % of revenue", 0.0, 0.15,
-                              float(round(min(base.capex_pct, 0.15), 3)), 0.0025, format="%.4f")
-        nwc_pct = st.slider("NWC % of incremental revenue", 0.0, 0.40, float(round(base.nwc_pct_incr, 3)),
-                            0.01, format="%.2f")
-        tax = st.slider("Tax rate", 0.10, 0.35, float(round(t.tax_rate, 3)), 0.005, format="%.3f")
-    with right:
-        st.markdown("**Discount rate** (placeholders: update the risk-free rate and ERP before use)")
-        rf = st.number_input("Risk-free rate (India 10Y G-Sec)", value=0.068, step=0.001, format="%.3f")
-        erp = st.number_input("Equity risk premium", value=0.065, step=0.005, format="%.3f")
-        beta = st.number_input("Beta", value=float(t.beta if t.beta else 1.0), step=0.05, format="%.2f")
-        size = st.number_input("Size premium", value=0.0, step=0.005, format="%.3f")
-        kd = st.number_input("Pre-tax cost of debt", value=0.09, step=0.005, format="%.3f")
-        dw = st.slider("Target debt weight", 0.0, 0.6, 0.10, 0.05)
+        with o1:
+            g1 = pct_slider("Revenue growth, year 1", 0.0, 0.25, float(round(base.growth[0], 3)), 0.005)
+            m1 = pct_slider("EBITDA margin, year 1", 0.02, 0.45, float(round(m_now, 3)), 0.005)
+            da_pct = pct_slider("D&A % of revenue", 0.0, 0.12, float(round(min(base.da_pct, 0.12), 3)), 0.0025, "%.2f%%")
+            nwc_pct = pct_slider("NWC % of incremental revenue", 0.0, 0.40, float(round(base.nwc_pct_incr, 3)), 0.01, "%.0f%%")
+        with o2:
+            g5 = pct_slider("Revenue growth, year 5", 0.0, 0.20, float(round(base.growth[-1], 3)), 0.005)
+            m5 = pct_slider("EBITDA margin, year 5", 0.02, 0.45, float(round(m_now, 3)), 0.005)
+            capex_pct = pct_slider("Capex % of revenue", 0.0, 0.15, float(round(min(base.capex_pct, 0.15), 3)), 0.0025, "%.2f%%")
+            tax = pct_slider("Tax rate", 0.10, 0.35, float(round(t.tax_rate, 3)), 0.005)
+    with right, st.container(border=True, key="card_dcf_rate"):
+        html(ui.group("Discount rate", "The risk-free rate and ERP are placeholders. Update them before use."))
+        r1, r2 = st.columns(2)
+        with r1:
+            rf = pct_input("Risk-free rate (%)", 0.068, 0.001, "%.2f", help="India 10-year G-Sec yield.")
+            beta = st.number_input("Beta", value=float(t.beta if t.beta else 1.0), step=0.05, format="%.2f")
+            kd = pct_input("Pre-tax cost of debt (%)", 0.09, 0.005, "%.2f")
+        with r2:
+            erp = pct_input("Equity risk premium (%)", 0.065, 0.005, "%.2f")
+            size = pct_input("Size premium (%)", 0.0, 0.005, "%.2f")
+            dw = pct_slider("Target debt weight", 0.0, 0.6, 0.10, 0.05, "%.0f%%")
         w = compute_wacc(rf, erp, beta, size, kd, tax, dw)
         st.metric("WACC", f"{w['wacc']:.2%}",
                   help=f"Cost of equity {w['cost_of_equity']:.2%}; after-tax cost of debt "
                        f"{w['after_tax_cost_of_debt']:.2%}")
-        tg = st.slider("Terminal growth", 0.02, 0.07, 0.05, 0.0025, format="%.4f")
+        tg = pct_slider("Terminal growth", 0.02, 0.07, 0.05, 0.0025, "%.2f%%")
         mkt_mult = t.enterprise_value / t.ltm_ebitda
-        exit_mult = st.slider("Exit EV/EBITDA", 4.0, 45.0, float(round(min(max(mkt_mult, 4.0), 45.0), 1)), 0.5)
+        exit_mult = st.slider("Exit EV/EBITDA", 4.0, 45.0, float(round(min(max(mkt_mult, 4.0), 45.0), 1)), 0.5, format="%.1fx")
         mid = st.checkbox("Mid-year convention", value=False)
 
     growth = list(np.linspace(g1, g5, N_YEARS))
@@ -310,57 +273,69 @@ with vt[1]:
         st.error("WACC is at or below terminal growth, so the Gordon growth value is undefined. "
                  "Lower the terminal growth rate or raise the discount rate.")
 
-    a, b_, c = st.columns(3)
-    a.metric("Value / share (Gordon)", f"Rs {dcf['price_gordon']:,.0f}",
-             f"{dcf['price_gordon'] / t.price - 1:+.0%} vs price")
-    b_.metric("Value / share (exit multiple)", f"Rs {dcf['price_exit']:,.0f}",
-              f"{dcf['price_exit'] / t.price - 1:+.0%} vs price")
-    c.metric("Blended", f"Rs {dcf['price_blended']:,.0f}", f"{dcf['price_blended'] / t.price - 1:+.0%}")
-    st.caption(f"Terminal value share of EV: {dcf['tv_share_gordon']:.0%} (Gordon), "
-               f"{dcf['tv_share_exit']:.0%} (exit). Gordon implies a {dcf['implied_exit_multiple_from_gordon']:.1f}x "
-               f"exit multiple; the exit multiple implies {dcf['implied_growth_from_exit']:.1%} terminal growth.")
+    st.markdown('<div style="height:1.25rem"></div>', unsafe_allow_html=True)
+    with st.container(key="strip_dcf"):
+        a, b_, c = st.columns(3)
+        a.metric("Value / share (Gordon)", f"Rs {dcf['price_gordon']:,.0f}",
+                 f"{dcf['price_gordon'] / t.price - 1:+.0%} vs price")
+        b_.metric("Value / share (exit multiple)", f"Rs {dcf['price_exit']:,.0f}",
+                  f"{dcf['price_exit'] / t.price - 1:+.0%} vs price")
+        c.metric("Blended", f"Rs {dcf['price_blended']:,.0f}", f"{dcf['price_blended'] / t.price - 1:+.0%} vs price")
+    html(ui.foot(f"Terminal value share of EV: {dcf['tv_share_gordon']:.0%} (Gordon), {dcf['tv_share_exit']:.0%} (exit). "
+                 f"Gordon implies a {dcf['implied_exit_multiple_from_gordon']:.1f}x exit multiple; "
+                 f"the exit multiple implies {dcf['implied_growth_from_exit']:.1%} terminal growth."))
     p = dcf["projection"]
     proj = pd.DataFrame({"Revenue": p["revenue"], "EBITDA": p["ebitda"], "EBIT": p["ebit"],
                          "NOPAT": p["nopat"], "Capex": p["capex"], "Increase in NWC": p["dnwc"],
                          "FCFF": p["fcff"], "PV of FCFF": dcf["pv_fcff"]},
                         index=[f"Year {i + 1}" for i in range(N_YEARS)]).T
-    st.dataframe(proj.style.format("{:,.0f}"), width="stretch")
+    html(ui.section("Projections", "Rs crore.", small=True))
+    html(ui.table(proj, "{:,.0f}", index=True, row_cls=lambda lab, r: "strong" if lab == "FCFF" else ""))
+    html(SRC)
     waccs = [dcf_in.wacc + d for d in (-0.01, -0.005, 0, 0.005, 0.01)]
-    s1, s2 = st.columns(2)
-    s1.markdown("**Value per share: WACC vs terminal growth**")
-    s1.dataframe(sensitivity_wacc_g(dcf_in, waccs, [tg - 0.01, tg - 0.005, tg, tg + 0.005, tg + 0.01])
-                 .style.format("{:,.0f}", na_rep="n/a")
-                 .background_gradient(cmap="RdYlGn", vmin=t.price * 0.5, vmax=t.price * 1.5, axis=None))
-    s2.markdown("**Value per share: WACC vs exit multiple**")
-    s2.dataframe(sensitivity_wacc_exit(dcf_in, waccs, [exit_mult + d for d in (-4, -2, 0, 2, 4)])
-                 .style.format("{:,.0f}", na_rep="n/a")
-                 .background_gradient(cmap="RdYlGn", vmin=t.price * 0.5, vmax=t.price * 1.5, axis=None))
-    st.caption(f"Green cells are above the current price (Rs {t.price:,.0f}); red cells are below it. "
-               "The numbers are shown in every cell, so colour is only a visual aid.")
+    s1, s2 = st.columns(2, gap="large")
+    with s1:
+        html(ui.section("WACC vs terminal growth", "Value per share, Rs.", small=True))
+        html(ui.grid_table(sensitivity_wacc_g(dcf_in, waccs, [tg - 0.01, tg - 0.005, tg, tg + 0.005, tg + 0.01]), t.price,
+                           idx_fmt=str, head_fmt=str, stub="WACC / g"))
+    with s2:
+        html(ui.section("WACC vs exit multiple", "Value per share, Rs.", small=True))
+        html(ui.grid_table(sensitivity_wacc_exit(dcf_in, waccs, [exit_mult + d for d in (-4, -2, 0, 2, 4)]), t.price,
+                           idx_fmt=str, head_fmt=str, stub="WACC / exit"))
+    html(ui.foot(f"Green cells are above the current price (Rs {t.price:,.0f}); red cells are below it. "
+                 "The outlined cell is the base case. Every cell shows its number, so colour is only a visual aid."))
 
 # ========================================================================= lbo
 with tabs[2]:
-    st.subheader("Leveraged buyout")
-    l1, l2 = st.columns(2)
-    with l1:
-        premium = st.slider("Control premium to current price", 0.0, 0.70, 0.25, 0.05, format="%.2f")
+    html(ui.section("Leveraged buyout", "Sponsor returns at the offer price and capital structure below."))
+    l1, l2 = st.columns(2, gap="large")
+    with l1, st.container(border=True, key="card_lbo_deal"):
+        html(ui.group("Offer and structure"))
+        premium = pct_slider("Control premium to current price", 0.0, 0.70, 0.25, 0.05, "%.0f%%")
         entry_price = t.price * (1 + premium)
         entry_ev = entry_price * t.shares_cr + t.net_debt
         entry_mult = entry_ev / t.ltm_ebitda
         st.metric("Offer price", f"Rs {entry_price:,.0f}", f"Entry {entry_mult:.1f}x LTM EBITDA", delta_color="off")
-        senior_x = st.slider("Senior debt (x EBITDA)", 0.0, 6.0, 3.0, 0.25)
-        mezz_x = st.slider("Mezzanine (x EBITDA)", 0.0, 3.0, 1.0, 0.25)
-        hold = st.slider("Hold period (years)", 3, 5, 5)
-    with l2:
-        senior_rate = st.slider("Senior interest rate", 0.06, 0.16, 0.105, 0.0025, format="%.4f")
-        mezz_cash = st.slider("Mezzanine cash rate", 0.06, 0.18, 0.11, 0.0025, format="%.4f")
-        mezz_pik = st.slider("Mezzanine PIK rate", 0.0, 0.08, 0.03, 0.005, format="%.3f")
-        fee_pct = st.slider("Transaction fees (% of EV)", 0.0, 0.05, 0.02, 0.005, format="%.3f")
-        amort = st.slider("Mandatory amortisation (% of senior)", 0.0, 0.20, 0.05, 0.01, format="%.2f")
-        sweep = st.slider("Cash sweep", 0.0, 1.0, 0.75, 0.05, format="%.2f")
+        d1_, d2_ = st.columns(2)
+        with d1_:
+            senior_x = st.slider("Senior debt (x EBITDA)", 0.0, 6.0, 3.0, 0.25, format="%.2fx")
+            hold = st.slider("Hold period (years)", 3, 5, 5)
+        with d2_:
+            mezz_x = st.slider("Mezzanine (x EBITDA)", 0.0, 3.0, 1.0, 0.25, format="%.2fx")
+    with l2, st.container(border=True, key="card_lbo_fin"):
+        html(ui.group("Financing terms"))
+        f1, f2 = st.columns(2)
+        with f1:
+            senior_rate = pct_slider("Senior interest rate", 0.06, 0.16, 0.105, 0.0025, "%.2f%%")
+            mezz_cash = pct_slider("Mezzanine cash rate", 0.06, 0.18, 0.11, 0.0025, "%.2f%%")
+            mezz_pik = pct_slider("Mezzanine PIK rate", 0.0, 0.08, 0.03, 0.005, "%.1f%%")
+        with f2:
+            fee_pct = pct_slider("Transaction fees (% of EV)", 0.0, 0.05, 0.02, 0.005, "%.1f%%")
+            amort = pct_slider("Mandatory amortisation", 0.0, 0.20, 0.05, 0.01, "%.0f%%", help="Percent of senior debt repaid each year.")
+            sweep = pct_slider("Cash sweep", 0.0, 1.0, 0.75, 0.05, "%.0f%%")
         same_exit = st.checkbox("Exit multiple = entry multiple", value=True)
         exit_m = entry_mult if same_exit else st.slider("Exit EV/EBITDA", 4.0, 45.0,
-                                                          float(round(min(max(entry_mult, 4.0), 45.0), 1)), 0.5)
+                                                          float(round(min(max(entry_mult, 4.0), 45.0), 1)), 0.5, format="%.1fx")
 
     lbo_in = LBOInputs(revenue0=t.ltm_revenue, ebitda0=t.ltm_ebitda, growth=growth, ebitda_margin=margin,
                        da_pct=da_pct, capex_pct=capex_pct, nwc_pct_incr=nwc_pct, tax_rate=tax,
@@ -373,23 +348,28 @@ with tabs[2]:
     if lbo["sources"]["Sponsor equity"] <= 0:
         st.error("Debt exceeds total uses; reduce leverage.")
     irr_txt = f"{lbo['irr']:.1%}" if lbo["irr"] == lbo["irr"] else "n/a"
-    m1_, m2_, m3_, m4_ = st.columns(4)
-    m1_.metric("IRR", irr_txt, (f"{lbo['irr'] - hurdle:+.1%} vs {hurdle:.0%} hurdle" if lbo["irr"] == lbo["irr"] else None),
-                help="Annualised return to the sponsor's equity over the hold period.")
-    m2_.metric("MOIC", f"{lbo['moic']:.2f}x", help="Multiple of invested capital: exit equity divided by sponsor equity.")
-    m3_.metric("Leverage in / out", f"{lbo['leverage_entry']:.1f}x / {lbo['leverage_exit']:.1f}x")
-    m4_.metric("Year-1 interest cover", f"{lbo['interest_cover_y1']:.1f}x")
+    st.markdown('<div style="height:1.25rem"></div>', unsafe_allow_html=True)
+    with st.container(key="strip_lbo"):
+        m1_, m2_, m3_, m4_ = st.columns(4)
+        m1_.metric("IRR", irr_txt, (f"{lbo['irr'] - hurdle:+.1%} vs {hurdle:.0%} hurdle" if lbo["irr"] == lbo["irr"] else None),
+                   help="Annualised return to the sponsor's equity over the hold period.")
+        m2_.metric("MOIC", f"{lbo['moic']:.2f}x", help="Multiple of invested capital: exit equity divided by sponsor equity.")
+        m3_.metric("Leverage in / out", f"{lbo['leverage_entry']:.1f}x / {lbo['leverage_exit']:.1f}x")
+        m4_.metric("Year-1 interest cover", f"{lbo['interest_cover_y1']:.1f}x")
     if lbo["cash_shortfall"]:
         st.warning("Cash falls below zero in at least one year: debt service is not covered. "
                    "Lower leverage or a revolver would be needed.")
 
-    su1, su2 = st.columns(2)
-    su1.markdown("**Sources**")
-    su1.dataframe(pd.DataFrame({"Rs cr": lbo["sources"]}).style.format("{:,.0f}"))
-    su2.markdown("**Uses**")
-    su2.dataframe(pd.DataFrame({"Rs cr": {"Enterprise value": lbo["entry_ev"], "Fees": lbo["fees"],
-                                          "Minimum cash": lbo_in.min_cash,
-                                          "Total": lbo["uses"]}}).style.format("{:,.0f}"))
+    su1, su2 = st.columns(2, gap="large")
+    with su1:
+        html(ui.section("Sources", "Rs crore.", small=True))
+        html(ui.table(pd.DataFrame({"Rs cr": {**lbo["sources"], "Total": lbo["uses"]}}), "{:,.0f}", index=True,
+                      row_cls=lambda lab, r: "strong" if str(lab).startswith("Total") else ""))
+    with su2:
+        html(ui.section("Uses", "Rs crore.", small=True))
+        html(ui.table(pd.DataFrame({"Rs cr": {"Enterprise value": lbo["entry_ev"], "Fees": lbo["fees"],
+                                              "Minimum cash": lbo_in.min_cash, "Total": lbo["uses"]}}),
+                      "{:,.0f}", index=True, row_cls=lambda lab, r: "strong" if lab == "Total" else ""))
 
     yrs = [f"Year {i + 1}" for i in range(hold)]
     sched = pd.DataFrame({"EBITDA": lbo["projection"]["ebitda"], "Senior interest": lbo["senior_interest"],
@@ -398,74 +378,64 @@ with tabs[2]:
                           "Mandatory repayment": lbo["mandatory"], "Cash sweep": lbo["sweep"],
                           "Senior debt (end)": lbo["senior_end"], "Mezzanine (end)": lbo["mezz_end"],
                           "Cash (end)": lbo["cash_end"]}, index=yrs).T
-    st.markdown("**Debt schedule**")
-    st.dataframe(sched.style.format("{:,.0f}"), width="stretch")
+    html(ui.section("Debt schedule", "Rs crore.", small=True))
+    html(ui.table(sched, "{:,.0f}", index=True,
+                  row_cls=lambda lab, r: "strong" if lab in ("Cash flow pre-repayment", "Senior debt (end)") else ""))
+    html(SRC)
 
     attr = lbo["attribution"]
+    html(ui.section("Returns attribution", "Where the sponsor's equity gain comes from, Rs crore.", small=True))
     fig = go.Figure(go.Waterfall(
         x=[*attr.keys(), "Equity gain"], measure=["relative"] * len(attr) + ["total"],
         y=[*attr.values(), 0], text=[f"{v:,.0f}" for v in [*attr.values(), lbo["equity_gain"]]],
-        connector={"line": {"color": PALETTE["grey"]}},
-        increasing={"marker": {"color": PALETTE["pos"]}}, decreasing={"marker": {"color": PALETTE["neg"]}},
-        totals={"marker": {"color": PALETTE["navy"]}}))
-    fig.update_layout(title="Returns attribution (Rs crore)", showlegend=False)
-    style_fig(fig, 380)
-    st.plotly_chart(fig, width="stretch", key="lbo_waterfall")
+        textposition="outside", textfont={"size": 12, "color": ui.INK2}, cliponaxis=False,
+        connector={"line": {"color": ui.SLATE, "width": 1}},
+        increasing={"marker": {"color": ui.POS}}, decreasing={"marker": {"color": ui.NEG}},
+        totals={"marker": {"color": ui.ACCENT}}))
+    fig.update_layout(showlegend=False, waterfallgap=0.5)
+    ui.style_fig(fig, 320, margin={"l": 8, "r": 8, "t": 28, "b": 8})
+    st.plotly_chart(fig, width="stretch", key="lbo_waterfall", config=ui.CHART_CONFIG)
     with st.expander("View returns attribution as a table"):
-        st.dataframe(pd.DataFrame({"Rs cr": {**attr, "Equity gain": lbo["equity_gain"]}})
-                     .style.format("{:,.0f}"))
+        html(ui.table(pd.DataFrame({"Rs cr": {**attr, "Equity gain": lbo["equity_gain"]}}), "{:,.0f}", index=True))
 
-    st.markdown("**IRR sensitivity: entry multiple vs exit multiple**")
+    html(ui.section("IRR sensitivity", "Entry multiple (rows) against exit multiple (columns)."))
     ems = [entry_mult + d for d in (-2, -1, 0, 1, 2)]
     xms = [exit_m + d for d in (-2, -1, 0, 1, 2)]
     grid = irr_grid(lbo_in, ems, xms)
-    st.dataframe(grid.style.format("{:.1%}", na_rep="n/a").map(
-        lambda v: "background-color:#d8efe9;font-weight:600" if v == v and v >= hurdle else ""))
-    st.caption(f"Highlighted cells meet the {hurdle:.0%} hurdle.")
+    html(ui.table(grid, "{:.1%}", index=True, stub="Entry / exit", cls="grid compact",
+                  cell=lambda lab, c, v: ("base " if (lab == grid.index[2] and c == grid.columns[2]) else "")
+                  + ("hit" if v == v and v >= hurdle else "")))
+    html(ui.foot(f"Green cells meet the {hurdle:.0%} hurdle. The outlined cell is the current case."))
 
-    st.markdown(f"**What must be true for a {hurdle:.0%} IRR**")
+    html(ui.section(f"What must be true for a {hurdle:.0%} IRR"))
     max_entry = solve_entry_multiple(lbo_in, hurdle)
     min_exit = solve_exit_multiple(lbo_in, hurdle)
-    w1, w2 = st.columns(2)
-    if max_entry:
-        mp = (max_entry * t.ltm_ebitda - t.net_debt) / t.shares_cr
-        w1.metric("Max entry multiple", f"{max_entry:.1f}x", f"Rs {mp:,.0f}/share ({mp / t.price - 1:+.0%})")
-    else:
-        w1.metric("Max entry multiple", "none", "target unreachable at these terms")
-    if min_exit:
-        w2.metric("Min exit multiple at this entry price", f"{min_exit:.1f}x",
-                  f"{min_exit - entry_mult:+.1f}x vs entry")
-    else:
-        w2.metric("Min exit multiple", "none", "target unreachable")
+    with st.container(key="strip_must"):
+        w1, w2 = st.columns(2)
+        if max_entry:
+            mp = (max_entry * t.ltm_ebitda - t.net_debt) / t.shares_cr
+            w1.metric("Max entry multiple", f"{max_entry:.1f}x", f"Rs {mp:,.0f}/share ({mp / t.price - 1:+.0%})")
+        else:
+            w1.metric("Max entry multiple", "none", "target unreachable at these terms")
+        if min_exit:
+            w2.metric("Min exit multiple at this entry price", f"{min_exit:.1f}x", f"{min_exit - entry_mult:+.1f}x vs entry")
+        else:
+            w2.metric("Min exit multiple", "none", "target unreachable")
 
 # ===================================================================== football
 with tabs[3]:
-    st.subheader("Football field (Rs per share)")
+    html(ui.section("Football field", "Implied value per share by method, Rs."))
     football = build_football(t, implied, dcf_in, lbo_in, irr_low=hurdle, irr_high=hurdle + 0.05)
-    ff = go.Figure()
-    for r in football:
-        ff.add_trace(go.Bar(y=[r["method"]], x=[r["high"] - r["low"]], base=[r["low"]],
-                            orientation="h", showlegend=False, marker_color=PALETTE["navy"],
-                            text=f"{r['low']:,.0f} to {r['high']:,.0f}", textposition="outside", textangle=0,
-                            cliponaxis=False,
-                            hovertemplate=f"{r['method']}<br>Rs %{{base:,.0f}} to Rs {r['high']:,.0f}<extra></extra>"))
-    for xv, dash, col, lab, shift in ((t.price, "solid", PALETTE["pos"], f"Price Rs {t.price:,.0f}", 0),
-                                      (entry_price, "dash", PALETTE["warn"], f"Offer Rs {entry_price:,.0f}", 18)):
-        ff.add_shape(type="line", x0=xv, x1=xv, y0=0, y1=1, xref="x", yref="paper",
-                     line={"color": col, "width": 2.5, "dash": dash}, layer="above")
-        ff.add_annotation(x=xv, y=1, xref="x", yref="paper", text=lab, showarrow=False, yshift=14 + shift,
-                          font={"color": "#1b2430", "size": 12})
-    ff.update_layout(xaxis_title="Rs per share", yaxis={"autorange": "reversed"})
-    style_fig(ff, 120 + 70 * len(football))
-    ff.update_layout(margin={"l": 10, "r": 90, "t": 80, "b": 10})
-    st.plotly_chart(ff, width="stretch", key="football_main")
-    st.dataframe(pd.DataFrame(football).rename(columns={"method": "Method", "low": "Low", "high": "High",
-                                                        "mid": "Mid"})
-                 .style.format({"Low": "{:,.0f}", "High": "{:,.0f}", "Mid": "{:,.0f}"}), hide_index=True)
+    ff = ui.football_fig(football, t.price, entry_price)
+    st.plotly_chart(ff, width="stretch", key="football_main", config=ui.CHART_CONFIG)
+    html(ui.foot("Bars show low to high; the white tick marks the midpoint. Solid line: current price. Dashed line: LBO offer price."))
+    html(ui.table(pd.DataFrame(football).assign(method=lambda d: d["method"].str.replace("+/-", "±", regex=False)).rename(columns={"method": "Method", "low": "Low", "high": "High", "mid": "Mid"}),
+                  {"Low": "{:,.0f}", "High": "{:,.0f}", "Mid": "{:,.0f}"}))
+    html(SRC)
 
 # =================================================================== memo + export
 with tabs[4]:
-    st.subheader("Investment committee memo")
+    html(ui.section("Investment committee memo", "Generated from the current assumptions on every tab."))
     stats_for_memo = stats if comp_df is not None and not comp_df.empty and len(comp_df) >= 2 else None
     memo_md = build_memo(t, peer_objs, stats_for_memo, implied, dcf_in, dcf, lbo_in, lbo, football,
                          premium, hurdle, max_entry)
@@ -476,7 +446,8 @@ with tabs[4]:
     d2.download_button("Download model (.xlsx)", blob, file_name=f"DealLab_{t.ticker}.xlsx",
                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                        width="stretch")
-    with st.container(border=True):
+    st.markdown('<div style="height:.5rem"></div>', unsafe_allow_html=True)
+    with st.container(border=True, key="memo_sheet"):
         st.markdown(memo_md)
     with st.expander("What is in the Excel model?"):
         st.write("A formula-live workbook with Assumptions, DCF and LBO sheets. Change a blue input and the "
@@ -486,61 +457,66 @@ with tabs[4]:
 # ===================================================================== summary
 # Rendered last (so every model result exists) but displayed in the first tab.
 with tabs[0]:
-    st.subheader(f"{t.name} ({t.ticker})")
     comps_med = implied.get("EV/EBITDA", {}).get("Median") if implied else None
     irr_ok = lbo["irr"] == lbo["irr"] and lbo["irr"] >= hurdle
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("Market price", f"Rs {t.price:,.1f}", help="Current share price (editable under Advanced assumptions).")
-    k2.metric("DCF value / share", f"Rs {dcf['price_blended']:,.0f}",
-              f"{dcf['price_blended'] / t.price - 1:+.0%} vs price", help="Average of Gordon-growth and exit-multiple DCF values.")
-    if comps_med and comps_med == comps_med:
-        k3.metric("Comps value / share", f"Rs {comps_med:,.0f}", f"{comps_med / t.price - 1:+.0%} vs price",
-                  help="Median peer EV/EBITDA applied to the company's LTM EBITDA.")
-    else:
-        k3.metric("Comps value / share", "n/a", "not enough peers", delta_color="off")
-    k4.metric("LBO IRR", f"{lbo['irr']:.1%}" if lbo["irr"] == lbo["irr"] else "n/a",
-              (f"{lbo['irr'] - hurdle:+.1%} vs {hurdle:.0%} hurdle" if lbo["irr"] == lbo["irr"] else None),
-              help="Sponsor return at the control premium and leverage chosen on the LBO tab.")
+    with st.container(key="strip_kpi"):
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Market price", f"Rs {t.price:,.0f}", help="Current share price (editable under Advanced assumptions).")
+        k2.metric("DCF value / share", f"Rs {dcf['price_blended']:,.0f}",
+                  f"{dcf['price_blended'] / t.price - 1:+.0%} vs price", help="Average of Gordon-growth and exit-multiple DCF values.")
+        if comps_med and comps_med == comps_med:
+            k3.metric("Comps value / share", f"Rs {comps_med:,.0f}", f"{comps_med / t.price - 1:+.0%} vs price",
+                      help="Median peer EV/EBITDA applied to the company's LTM EBITDA.")
+        else:
+            k3.metric("Comps value / share", "n/a", "not enough peers", delta_color="off")
+        k4.metric("LBO IRR", irr_txt,
+                  (f"{lbo['irr'] - hurdle:+.1%} vs {hurdle:.0%} hurdle" if lbo["irr"] == lbo["irr"] else None),
+                  help="Sponsor return at the control premium and leverage chosen on the LBO tab.")
 
-    col_chart, col_take = st.columns([3, 2])
+    html(ui.section("Valuation range", "Implied value per share by method, Rs. The line marks today's price."))
+    col_chart, col_take = st.columns([3, 2], gap="large")
     with col_chart:
-        ff_sum = go.Figure(ff)
-        ff_sum.update_layout(height=120 + 55 * len(football), title="Valuation range (Rs per share)")
-        st.plotly_chart(ff_sum, width="stretch", key="football_summary")
-    with col_take:
-        with st.container(border=True):
-            st.markdown("**Key takeaways**")
-            bullets = [f"DCF points to **Rs {dcf['price_blended']:,.0f}** per share, "
-                       f"{dcf['price_blended'] / t.price - 1:+.0%} versus the market price."]
-            if comps_med and comps_med == comps_med:
-                bullets.append(f"Peer-median EV/EBITDA implies **Rs {comps_med:,.0f}** ({comps_med / t.price - 1:+.0%}).")
-            bullets.append(f"A buyout at a {premium:.0%} premium returns **{irr_txt}** IRR, "
-                           f"{'clearing' if irr_ok else 'missing'} the {hurdle:.0%} hurdle.")
-            if max_entry:
-                bullets.append(f"The highest entry multiple that still clears the hurdle is **{max_entry:.1f}x** "
-                               f"(currently {entry_mult:.1f}x).")
-            st.markdown("\n".join(f"- {b}" for b in bullets))
+        st.plotly_chart(ui.football_fig(football, t.price, entry_price), width="stretch",
+                        key="football_summary", config=ui.CHART_CONFIG)
+        html(SRC)
+    with col_take, st.container(border=True, key="card_takeaways"):
+        html('<p class="card-title">Key takeaways</p>')
+        bullets = [f"DCF points to <b>Rs {dcf['price_blended']:,.0f}</b> per share, "
+                   f"{dcf['price_blended'] / t.price - 1:+.0%} versus the market price."]
+        if comps_med and comps_med == comps_med:
+            bullets.append(f"Peer-median EV/EBITDA implies <b>Rs {comps_med:,.0f}</b> ({comps_med / t.price - 1:+.0%}).")
+        bullets.append(f"A buyout at a {premium:.0%} premium returns <b>{irr_txt}</b> IRR, "
+                       f"{'clearing' if irr_ok else 'missing'} the {hurdle:.0%} hurdle.")
+        if max_entry:
+            bullets.append(f"The highest entry multiple that still clears the hurdle is <b>{max_entry:.1f}x</b> "
+                           f"(currently {entry_mult:.1f}x).")
+        html(ui.takeaways(bullets))
 
-    st.markdown("#### Company snapshot")
-    c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Market cap", fmt_cr(t.market_cap))
-    c2.metric("Net debt", fmt_cr(t.net_debt), help="Total debt minus cash.")
-    c3.metric("EV / LTM EBITDA", f"{t.enterprise_value / t.ltm_ebitda:.1f}x",
-              help="Enterprise value divided by trailing-twelve-month EBITDA.")
-    c4.metric("EBITDA margin", f"{t.ltm_ebitda / t.ltm_revenue:.1%}")
+    html(ui.section("Company snapshot"))
+    with st.container(key="strip_snap"):
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Market cap", fmt_cr(t.market_cap))
+        c2.metric("Net debt", fmt_cr(t.net_debt), help="Total debt minus cash.")
+        c3.metric("EV / LTM EBITDA", f"{t.enterprise_value / t.ltm_ebitda:.1f}x",
+                  help="Enterprise value divided by trailing-twelve-month EBITDA.")
+        c4.metric("EBITDA margin", f"{t.ltm_ebitda / t.ltm_revenue:.1%}")
     if t.summary:
-        st.write(t.summary)
+        html(f'<p class="about">{ui.esc(ui.tidy_summary(t.summary))}</p>')
     if t.revenue and len(t.ebitda) >= len(t.revenue):
         n_h = len(t.revenue)
         yrs_h = t.years[-n_h:] if len(t.years) >= n_h else [f"Year {i + 1}" for i in range(n_h)]
-        hf = go.Figure([go.Bar(name="Revenue", x=yrs_h, y=t.revenue, marker_color=PALETTE["navy"]),
-                        go.Bar(name="EBITDA", x=yrs_h, y=t.ebitda[-n_h:], marker_color=PALETTE["steel"])])
-        hf.update_layout(barmode="group", title="Revenue and EBITDA history (Rs crore)",
-                         xaxis={"type": "category"}, legend={"orientation": "h", "y": -0.15})
-        st.plotly_chart(style_fig(hf, 320), width="stretch", key="history")
+        html(ui.section("Revenue and EBITDA history", "Rs crore.", small=True))
+        hf = go.Figure([go.Bar(name="Revenue", x=yrs_h, y=t.revenue, marker_color=ui.SLATE,
+                               hovertemplate="%{x}: Rs %{y:,.0f} cr<extra>Revenue</extra>"),
+                        go.Bar(name="EBITDA", x=yrs_h, y=t.ebitda[-n_h:], marker_color=ui.ACCENT,
+                               hovertemplate="%{x}: Rs %{y:,.0f} cr<extra>EBITDA</extra>")])
+        hf.update_layout(barmode="group", bargap=0.35, bargroupgap=0.08, xaxis={"type": "category"},
+                         legend={"orientation": "h", "y": 1.12, "x": 0, "font": {"size": 12, "color": ui.INK2}})
+        ui.style_fig(hf, 300)
+        st.plotly_chart(hf, width="stretch", key="history", config=ui.CHART_CONFIG)
         with st.expander("View history as a table"):
-            st.dataframe(pd.DataFrame({"Revenue": t.revenue, "EBITDA": t.ebitda[-n_h:]}, index=yrs_h)
-                         .style.format("{:,.0f}"))
+            html(ui.table(pd.DataFrame({"Revenue": t.revenue, "EBITDA": t.ebitda[-n_h:]}, index=yrs_h),
+                          "{:,.0f}", index=True))
     notes = list(t.warnings) + ([f"Peers skipped (incomplete or unavailable data): {', '.join(failed)}"] if failed else [])
     if notes:
         with st.expander(f"Data quality notes ({len(notes)})"):
