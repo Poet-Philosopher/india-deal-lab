@@ -5,9 +5,9 @@
   "industry": "Specialty Chemicals",
   "summary": "Kansai Nerolac Paints Limited engages in the manufacture and supply paints, varnishes, enamels, and lacquers in India. It provides interior and exterior wall paints, wood coatings, metal enamel paints, and ancillary paints, as well as adhesives and waterproofing products; interior textures; general industrial, powder, coil, automotive, auto refinish, and floor coatings; wood finishes, waterproofing solutions, and construction chemicals; and decorative and soldier paints. The company also offers painters, background check, guidance, color consultation, on-site sanitation, quotation, and color selection tools services. It serves residential, commercial, retail, industrial, governmental, and institutional customers, as well as automotive, consumer durables, machinery, equipment, and structural industries. The company was formerly known as Goodlass Nerolac Paints Limited and changed its name",
   "currency": "INR",
-  "price": 193.03,
+  "price": 188.95,
   "shares_cr": 80.8877551,
-  "market_cap": 15613.763584,
+  "market_cap": 15283.740672,
   "total_debt": 302.73,
   "cash": 2584.8,
   "years": [
@@ -23,10 +23,10 @@
     8022.65
   ],
   "ebitda": [
-    843.97,
-    1780.88,
-    1710.98,
-    1057.39
+    824.77,
+    1048.55,
+    925.87,
+    980.75
   ],
   "ebit": [
     663.89,
@@ -58,6 +58,6 @@
   "week52_low": 157.91,
   "week52_high": 264.0,
   "source": "snapshot",
-  "as_of": "2026-12-07",
+  "as_of": "2026-12-14",
   "warnings": []
 }

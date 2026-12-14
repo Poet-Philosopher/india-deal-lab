@@ -5,9 +5,9 @@
   "industry": "Household & Personal Products",
   "summary": "Godrej Consumer Products Limited, a fast-moving consumer goods company, manufactures and sells personal care and home care products in India, Africa, Indonesia, the Middle East, the United States, and internationally. The company offers household insecticides, home hygiene, and air and fabric care products; and personal wash and hygiene, hair color, beauty and professional products, and deodorants and fragrances. It provides its products under the Godrej Aer-O, Goodknight Agarbatti, Godrej Ninja, Godrej Good knight, Godrej aer, Godrej Expert, Darling, HIT, Godrej Ezee, Godrej No.1, CINTHOL, Ilicit, ISSUE, INECTO, Godrej magic, Godrej nupur, Godrej Professional, tcb, ROBY, Villeneuve, Millefiori, African Pride, Stella, Godrej spic, Godrej bloq, Mitu baby, NYU, Godrej Genteel, Park Avenune, Profectiy Mega Growth,and KamaSutra brands names. Godrej Consumer Products Limited was founded in 18",
   "currency": "INR",
-  "price": 925.0,
+  "price": 895.3,
   "shares_cr": 102.3462241,
-  "market_cap": 94670.258176,
+  "market_cap": 91630.5739776,
   "total_debt": 4415.81,
   "cash": 2866.12,
   "years": [
@@ -23,10 +23,10 @@
     15100.09
   ],
   "ebitda": [
-    2476.07,
-    687.46,
-    3217.01,
-    3170.43
+    2554.13,
+    1738.09,
+    3263.47,
+    3353.2
   ],
   "ebit": [
     2239.78,
@@ -58,6 +58,6 @@
   "week52_low": 777.2,
   "week52_high": 1273.9,
   "source": "snapshot",
-  "as_of": "2026-12-07",
+  "as_of": "2026-12-14",
   "warnings": []
 }

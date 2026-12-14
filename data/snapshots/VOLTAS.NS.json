@@ -5,9 +5,9 @@
   "industry": "Furnishings, Fixtures & Appliances",
   "summary": "Voltas Limited operates as air conditioning and engineering solutions in India, the Middle East, Africa, and internationally. The company operates through three segments: Unitary Cooling Products; Electro - Mechanical Projects and Services; and Engineering Products and Services. The company manufactures, sells, and services cooling appliances and cold storage products, such as room air conditioners, water dispensers and coolers, visi coolers, chest and convertible freezers, cold rooms, medical refrigeration, air coolers and purifiers, water heaters, ducted AC, variable refrigerant flow, cassette and tower AC, and chillers, as well as refrigerators, washing machines, microwave ovens, dishwashers, dry iron, and mixer grinders. It also offers a comprehensive range of electromechanical services, including HVAC (heating, ventilation, and air conditioning), electrical systems, plumbing, firefi",
   "currency": "INR",
-  "price": 1204.8,
+  "price": 1236.3,
   "shares_cr": 33.088474,
-  "market_cap": 39864.9950208,
+  "market_cap": 40907.2828416,
   "total_debt": 992.48,
   "cash": 1553.66,
   "years": [
@@ -23,10 +23,10 @@
     14122.99
   ],
   "ebitda": [
-    376.35,
-    589.27,
-    1314.64,
-    727.99
+    315.01,
+    458.21,
+    1142.92,
+    661.51
   ],
   "ebit": [
     336.73,
@@ -58,6 +58,6 @@
   "week52_low": 930.5,
   "week52_high": 1582.5,
   "source": "snapshot",
-  "as_of": "2026-12-07",
+  "as_of": "2026-12-14",
   "warnings": []
 }
