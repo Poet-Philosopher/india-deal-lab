@@ -5,9 +5,9 @@
   "industry": "Specialty Chemicals",
   "summary": "Pidilite Industries Limited, together with its subsidiaries, engages in the consumer and industrial specialty chemicals business in India and internationally. It operates through the Consumer & Bazaar, and Business to Business segments. The Consumer & Bazaar segment offers adhesives, sealants, art and craft materials; and construction and paint chemicals for carpenters, painters, plumbers, mechanics, households, students, and offices. Its Business to Business segment provides industrial adhesives, synthetic resins, construction chemicals, organic pigments, pigment preparations, and surfactants for various industries, including packaging, joineries, textiles, paints, printing inks, paper, and leather. The company is also involved in the sale of raw materials. It sells its products under the Fevicol, Dr. Fixit, Fevikwik, M-Seal, Fevistick & Fevicol MR, Fevicryl, Haisha Paints, Fevigum, Ran",
   "currency": "INR",
-  "price": 1644.7,
+  "price": 1600.2,
   "shares_cr": 101.8557988,
-  "market_cap": 167522.2319104,
+  "market_cap": 162989.6441856,
   "total_debt": 417.21,
   "cash": 4215.98,
   "years": [
@@ -17,10 +17,10 @@
     "2026"
   ],
   "revenue": [
-    11751.62,
-    12337.07,
-    13092.76,
-    14551.26
+    11799.1,
+    12382.99,
+    13140.31,
+    14600.83
   ],
   "ebitda": [
     2021.2,
@@ -58,6 +58,6 @@
   "week52_low": 1259.0,
   "week52_high": 1707.5,
   "source": "snapshot",
-  "as_of": "2026-12-14",
+  "as_of": "2026-12-21",
   "warnings": []
 }

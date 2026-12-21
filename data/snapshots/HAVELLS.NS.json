@@ -5,9 +5,9 @@
   "industry": "Electrical Equipment & Parts",
   "summary": "Havells India Limited, a fast-moving electrical and electronic durables company, manufactures, trades in, and sells various consumer electrical and electronic products in India and internationally. The company operates through six segments: Switchgears, Cables, Lighting and Fixtures, Electrical Consumer Durables, Lloyd Consumer, and Others. It offers switches; switchgears, such as circuit breakers, energy savers, human safety equipment, distribution boards, surge protection devices, and control and monitoring devices, as well as magnetic contractor, thermal overload relays, switchgear, circuit breakers, and starters; lighting products; and home appliances, including air conditioners, LED televisions, washing machines, refrigerators, air coolers and purifiers, appliances, personal grooming products, water heaters and purifiers, and geysers. The company also provides flexible, power, contr",
   "currency": "INR",
-  "price": 1092.4,
+  "price": 1057.0,
   "shares_cr": 62.7561652,
-  "market_cap": 68554.8371968,
+  "market_cap": 66333.2651008,
   "total_debt": 265.2,
   "cash": 2339.82,
   "years": [
@@ -17,10 +17,10 @@
     "2026"
   ],
   "revenue": [
-    16805.72,
-    18473.31,
-    21600.08,
-    22288.12
+    16910.73,
+    18590.01,
+    21778.06,
+    22527.77
   ],
   "ebitda": [
     1795.12,
@@ -58,6 +58,6 @@
   "week52_low": 999.2,
   "week52_high": 1514.7,
   "source": "snapshot",
-  "as_of": "2026-12-14",
+  "as_of": "2026-12-21",
   "warnings": []
 }

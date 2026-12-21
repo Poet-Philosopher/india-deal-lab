@@ -5,9 +5,9 @@
   "industry": "Electrical Equipment & Parts",
   "summary": "KEI Industries Limited manufactures, markets, and sells wires and cables in India and internationally. It operates in three segments: Cable & Wires; Engineering, Procurement and Construction; Stainless Steel Wire; and Other. The company offers extra high voltage cables, high voltage cables, low voltage cables, ESP cables, control cables, house wires, single core and multicore flexible cables, communication cables, instrumentation cables, thermocouple extension/compensating cables, solar cables, rubber cables, fire survival/resistant cables, marine and offshore cables, winding wires, stainless steel wires, medium voltage covered conductors, and EV charging cables and guns. It also provides engineering, procurement, and construction solutions in the areas of gas-insulated GIS, and air-insulated substations AIS; overhead and underground power transmission and distribution systems; and railw",
   "currency": "INR",
-  "price": 3769.0,
+  "price": 3674.7,
   "shares_cr": 9.5645595,
-  "market_cap": 36048.8239104,
+  "market_cap": 35146.8847104,
   "total_debt": 253.024,
   "cash": 1115.412,
   "years": [
@@ -17,10 +17,10 @@
     "2026"
   ],
   "revenue": [
-    6853.249,
-    8037.949,
-    9608.025,
-    11573.602
+    6908.174,
+    8120.728,
+    9735.877,
+    11747.765
   ],
   "ebitda": [
     728.93,
@@ -54,12 +54,10 @@
   ],
   "nwc": 2907.874,
   "tax_rate": 0.25471648353075116,
-  "beta": 1.4455530499469191,
+  "beta": 0.749,
   "week52_low": 3626.0,
   "week52_high": 5899.0,
   "source": "snapshot",
-  "as_of": "2026-12-14",
-  "warnings": [
-    "Beta estimated by regression (3y weekly returns vs Nifty 50)."
-  ]
+  "as_of": "2026-12-21",
+  "warnings": []
 }
